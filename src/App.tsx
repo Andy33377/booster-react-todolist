@@ -1,117 +1,124 @@
-import { useState, type ChangeEvent } from "react";
+import { useReducer, useState } from "react";
+import Todolist from "./components/Todolist";
+import AddItemForm from "./components/AddItemForm";
+import { Button } from "@mui/material";
+import { todolistReducer } from "./model/todolist-reducer";
 
-type Task = {
+export type Task = {
   id: number;
   title: string;
   isDone: boolean;
 };
 
-type Filter = "all" | "active" | "completed";
+export type TodolistType = {
+  id: number;
+  title: string;
+  tasks: Task[];
+};
+
+type FilterType = "all" | "active" | "completed";
 
 export default function App() {
-  const [tasks, setTasks] = useState<Task[]>([
-    { id: 1, title: "HTML&CSS", isDone: true },
-    { id: 2, title: "JS", isDone: true },
-    { id: 3, title: "ReactJS", isDone: false },
-    { id: 4, title: "Rest API", isDone: false },
-    { id: 5, title: "GraphQL", isDone: false },
+  const [todolists, dispatch] = useReducer(todolistReducer, [
+    {
+      id: 1,
+      title: "What to learn",
+      tasks: [
+        { id: 1, title: "HTML&CSS", isDone: true },
+        { id: 2, title: "JS", isDone: true },
+        { id: 3, title: "React", isDone: false },
+      ],
+    },
   ]);
 
-  const [title, setTitle] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  let [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<FilterType>("all");
 
-  const addTask = () => {
-    if (!title.trim()) {
-      setError("Title is required");
-      return;
-    }
-
-    const newTask: Task = {
-      id: Date.now(),
-      title,
-      isDone: false,
-    };
-
-    setTasks((prev) => [newTask, ...prev]);
-    setTitle("");
-    setError("");
-  };
-  const removeTask = (id: number) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+  // ADD TODOLIST
+  const addTodolist = (title: string) => {
+    dispatch({
+      type: "add_todolist",
+      payload: {
+        title,
+      },
+    });
   };
 
-  const handleInput = (e: ChangeEvent<HTMLInputElement>) => {
-    setTitle(e.target.value);
+  // ADD TASK
+  const addTask = (todolistId: number, title: string) => {
+    dispatch({
+      type: "add_task",
+      payload: {
+        todolistId,
+        title,
+      },
+    });
   };
 
-  const changeStatus = (taskId: number, isDone: boolean) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, isDone } : t)),
-    );
+  // REMOVE TASK
+  const removeTask = (todolistId: number, taskId: number) => {
+    dispatch({
+      type: "remove_task",
+      payload: {
+        todolistId,
+        taskId,
+      },
+    });
   };
 
-  const getFilteredTasks = () => {
-    if (filter === "active") return tasks.filter((t) => !t.isDone);
-    if (filter === "completed") return tasks.filter((t) => t.isDone);
-    return tasks;
+  // CHANGE STATUS
+  const changeStatus = (
+    todolistId: number,
+    taskId: number,
+    isDone: boolean,
+  ) => {
+    dispatch({
+      type: "change_task_status",
+      payload: {
+        todolistId,
+        taskId,
+        isDone,
+      },
+    });
   };
 
   return (
     <div style={{ padding: "20px", maxWidth: "400px" }}>
-      <h2>What to learn</h2>
+      {/* CREATE TODOLIST */}
+      <AddItemForm onAddItem={addTodolist} />
 
-      <div>
-        <input
-          value={title}
-          onChange={handleInput}
-          className={error ? "error" : ""}
+      {todolists.map((list) => (
+        <Todolist
+          key={list.id}
+          todolist={list}
+          addTask={addTask}
+          removeTask={removeTask}
+          changeStatus={changeStatus}
+          filter={filter}
         />
-        <button onClick={addTask}>+</button>
-        {error && <div className="error-message">{error}</div>}
-      </div>
+      ))}
 
-      <ul>
-        {getFilteredTasks().map((task) => (
-          <li key={task.id}>
-            <input
-              type="checkbox"
-              onChange={(e) => changeStatus(task.id, e.target.checked)}
-              checked={task.isDone}
-            />
-            <span
-              style={{
-                textDecoration: task.isDone ? "line-through" : "none",
-                margin: "0 10px",
-              }}
-            >
-              {task.title}
-            </span>
-            <button onClick={() => removeTask(task.id)}>x</button>
-          </li>
-        ))}
-      </ul>
+      <Button
+        variant={filter === "all" ? "contained" : "outlined"}
+        onClick={() => setFilter("all")}
+      >
+        All
+      </Button>
 
-      <div>
-        <button
-          className={filter === "all" ? "active-filter" : ""}
-          onClick={() => setFilter("all")}
-        >
-          All
-        </button>
-        <button
-          className={filter === "active" ? "active-filter" : ""}
-          onClick={() => setFilter("active")}
-        >
-          Active
-        </button>
-        <button
-          className={filter === "completed" ? "active-filter" : ""}
-          onClick={() => setFilter("completed")}
-        >
-          Completed
-        </button>
-      </div>
+      <Button
+        variant={filter === "active" ? "contained" : "outlined"}
+        onClick={() => setFilter("active")}
+      >
+        Active
+      </Button>
+
+      <Button
+        variant={filter === "completed" ? "contained" : "outlined"}
+        onClick={() => setFilter("completed")}
+      >
+        Completed
+      </Button>
     </div>
   );
 }
+
+//
